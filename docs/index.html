@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>일본 오프라인 진출 대시보드</title>
+<style>
+  :root{
+    --ink:#1b2333; --sub:#667085; --muted:#98a2b3; --line:#e8ebf0; --bg:#f6f7f9; --card:#fff;
+    --navy:#1f2a44;
+    --gp:#2e86ab; --hs:#e07a5f; --il:#5b9e7a;
+    --done:#7cb36b; --doing:#f2a541; --plan:#8fb8e3; --late:#e35d5d; --hold:#c4c9d1;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
+  .wrap{max-width:1280px;margin:0 auto;padding:28px 24px 60px}
+  header{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:20px}
+  h1{font-size:24px;margin:0;letter-spacing:-.3px}
+  .meta{color:var(--sub);font-size:13px;margin-top:4px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-size:13px;cursor:pointer;color:var(--sub)}
+  .chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+  .grid{display:grid;gap:16px}
+  .kpis{grid-template-columns:repeat(5,1fr)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+  .kpi .lab{font-size:12px;color:var(--sub);font-weight:600}
+  .kpi .num{font-size:32px;font-weight:700;letter-spacing:-1px;margin-top:2px}
+  .kpi .hint{font-size:12px;color:var(--muted)}
+  .kpi.alert .num{color:var(--late)}
+  .two{grid-template-columns:1.1fr 1fr;margin-top:16px}
+  h2{font-size:15px;margin:0 0 14px;display:flex;justify-content:space-between;align-items:center}
+  h2 small{font-weight:400;color:var(--muted);font-size:12px}
+  .brand-row{display:grid;grid-template-columns:70px 1fr 48px;gap:12px;align-items:center;padding:8px 0}
+  .brand-row b{font-size:14px}
+  .stack{display:flex;height:14px;border-radius:7px;overflow:hidden;background:#eef0f3}
+  .stack span{height:100%}
+  .pct{text-align:right;font-weight:700}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--sub)}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+  table{width:100%;border-collapse:collapse}
+  th{font-size:12px;color:var(--sub);text-align:left;font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);background:#fafbfc}
+  td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+  .tag{display:inline-block;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600;white-space:nowrap}
+  .s-완료{background:#e5f2df;color:#2f6b20}.s-진행중{background:#fdf0dc;color:#9a5b00}.s-예정{background:#e6eff9;color:#22508a}.s-지연{background:#fbe1e1;color:#a02020}.s-보류{background:#eeeff1;color:#5f6672}
+  .b-지피덤{color:var(--gp)}.b-한스킨{color:var(--hs)}.b-이너랩{color:var(--il)}
+  .list td:first-child{white-space:nowrap;color:var(--sub);width:80px}
+  .list td:nth-child(2){white-space:nowrap}
+  .empty{color:var(--muted);padding:14px 0}
+  /* gantt */
+  .gantt{margin-top:16px;overflow-x:auto}
+  .g{min-width:1100px}
+  .g-row{display:grid;grid-template-columns:300px 1fr;align-items:center;min-height:30px;border-bottom:1px solid #f0f2f5}
+  .g-head{position:sticky;top:0;background:#fff;z-index:2;border-bottom:1px solid var(--line)}
+  .g-months{display:grid;grid-template-columns:repeat(13,1fr);font-size:12px;color:var(--sub);text-align:center}
+  .g-months div{padding:8px 0;border-left:1px solid #f0f2f5}
+  .g-months .cur{color:var(--ink);font-weight:700;background:#fff4e0}
+  .g-label{font-size:13px;padding:4px 10px 4px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .g-label small{color:var(--muted);margin-right:6px}
+  .g-track{position:relative;height:30px;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(100%/13 - 1px),#f0f2f5 calc(100%/13 - 1px),#f0f2f5 calc(100%/13))}
+  .g-bar{position:absolute;top:8px;height:14px;border-radius:7px;min-width:8px}
+  .g-today{position:absolute;top:0;bottom:0;width:2px;background:#e35d5d;opacity:.6}
+  .g-group{font-weight:700;font-size:13px;padding:14px 0 6px;border-bottom:2px solid var(--line)}
+  .g-nodate{font-size:11px;color:var(--muted);position:absolute;left:6px;top:7px}
+  /* matrix */
+  .mx td,.mx th{text-align:center}.mx td:first-child,.mx th:first-child{text-align:left;font-weight:600}
+  .cell{display:inline-block;min-width:56px;border-radius:6px;padding:3px 8px;font-size:12px;font-weight:600}
+  .c-all{background:#e5f2df;color:#2f6b20}.c-part{background:#fdf0dc;color:#9a5b00}.c-none{background:#f1f2f4;color:#667085}.c-na{color:#c4c9d1}
+  .log-item{padding:10px 0;border-bottom:1px solid var(--line)}
+  .log-item .at{font-size:12px;color:var(--muted);margin-bottom:4px}
+  .log-item li{margin:2px 0}
+  .search{width:240px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px}
+  footer{margin-top:28px;color:var(--muted);font-size:12px;text-align:center}
+  @media (max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>일본 오프라인 진출 대시보드</h1>
+      <div class="meta" id="meta"></div>
+    </div>
+    <div class="chips" id="chips"></div>
+  </header>
+
+  <section class="grid kpis" id="kpis"></section>
+
+  <section class="grid two">
+    <div class="card">
+      <h2>브랜드별 진행 현황 <span class="legend" id="legend"></span></h2>
+      <div id="brands"></div>
+    </div>
+    <div class="card">
+      <h2>30일 안에 마감되는 일 <small>완료 제외</small></h2>
+      <table class="list"><tbody id="soon"></tbody></table>
+      <h2 style="margin-top:18px">확인 필요 <small>마감 지남 또는 지연</small></h2>
+      <table class="list"><tbody id="late"></tbody></table>
+    </div>
+  </section>
+
+  <section class="card gantt">
+    <h2>타임라인 <small>2026년 12월 ~ 2027년 12월 · 빨간 선은 오늘</small></h2>
+    <div class="g" id="gantt"></div>
+  </section>
+
+  <section class="grid two">
+    <div class="card">
+      <h2>분류별 완료 현황 <small>완료 / 전체</small></h2>
+      <table class="mx"><thead id="mxh"></thead><tbody id="mx"></tbody></table>
+    </div>
+    <div class="card">
+      <h2>최근 변경 기록 <small>시트 수정이 자동으로 기록돼요</small></h2>
+      <div id="log"></div>
+    </div>
+  </section>
+
+  <section class="card" style="margin-top:16px">
+    <h2>전체 할 일 <input class="search" id="q" placeholder="할 일, 거래처, 담당 검색"></h2>
+    <div style="overflow-x:auto"><table><thead><tr><th>브랜드</th><th>분류</th><th>할 일</th><th>거래처/채널</th><th>담당</th><th>시작일</th><th>마감일</th><th>상태</th><th>비고</th></tr></thead><tbody id="all"></tbody></table></div>
+  </section>
+
+  <footer>입력은 구글 시트 '할 일 목록' 탭에서 합니다. 이 페이지는 1시간마다 자동으로 새로 만들어집니다.</footer>
+</div>
+
+<script>
+const DATA = {"updated": "2026-12-11 14:48", "tasks": [{"브랜드": "지피덤", "분류": "라벨", "세부 단계": "", "할 일": "일본어 라벨", "거래처/채널": "", "담당": "", "시작일": "2026-12-01", "마감일": "2026-12-31", "상태": "완료", "비고": "", "출처": "Ray 초안 표 (12/11)"}, {"브랜드": "지피덤", "분류": "일본어 패키지", "세부 단계": "문안 검수", "할 일": "일본어 패키지 문안 검수", "거래처/채널": "", "담당": "", "시작일": "2026-12-01", "마감일": "2026-12-31", "상태": "완료", "비고": "", "출처": "Ray 초안 표 (12/11)"}, {"브랜드": "지피덤", "분류": "일본어 패키지", "세부 단계": "생산", "할 일": "일본어 패키지 생산", "거래처/채널": "", "담당": "", "시작일": "2027-01-01", "마감일": "2027-03-31", "상태": "예정", "비고": "1월 생산 시작, 3월 생산 완료", "출처": "Ray 초안 표 (12/11)"}, {"브랜드": "지피덤", "분류": "일본어 패키지", "세부 단계": "출고", "할 일": "ENC 출고", "거래처/채널": "ENC", "담당": "", "시작일": "2027-03-16", "마감일": "2027-04-15", "상태": "예정", "비고": "", "출처": "Ray 초안 표 (12/11)"}, {"브랜드": "지피덤", "분류": "VM", "세부 단계": "", "할 일": "VM 기획·제작", "거래처/채널": "", "담당": "", "시작일": "", "마감일": "", "상태": "예정", "비고": "", "출처": ""}, {"브랜드": "지피덤", "분류": "런칭 패키지", "세부 단계": "", "할 일": "런칭 패키지 구성", "거래처/채널": "", "담당": "", "시작일": "", "마감일": "", "상태": "예정", "비고": "", "출처": ""}, {"브랜드": "지피덤", "분류": "런칭 패키지", "세부 단계": "", "할 일": "「韓国薬局 ALL INセット」 엠블럼 사용 확인", "거래처/채널": "", "담당": "", "시작일": "2026-12-09", "마감일": "", "상태": "진행중", "비고": "약국 공인 제품처럼 보일 수 있다는 피드백", "출처": "슬랙 #지피덤-커뮤니케이션 (12/9)"}, {"브랜드": "지피덤", "분류": "GWP 전략", "세부 단계": "", "할 일": "GWP 기획", "거래처/채널": "", "담당": "", "시작일": "", "마감일": "", "상태": "예정", "비고": "", "출처": ""}, {"브랜드": "지피덤", "분류": "런칭 전략", "세부 단계": "", "할 일": "웰시아 런칭 계획", "거래처/채널": "웰시아", "담당": "", "시작일": "2027-04-01", "마감일": "2027-05-31", "상태": "예정", "비고": "", "출처": "Ray 초안 표 (12/11)"}, {"브랜드": "지피덤", "분류": "영업·유통", "세부 단계": "", "할 일": "웰시아 상품설명회", "거래처/채널": "웰시아", "담당": "", "시작일": "2026-12-09", "마감일": "2026-12-09", "상태": "완료", "비고": "나이아신 크림 약 3,480엔", "출처": "노션: [일본] 웰시아 지피덤 상품설명회 (12/9)"}, {"브랜드": "지피덤", "분류": "영업·유통", "세부 단계": "", "할 일": "일본 약국 500곳 이상 입점", "거래처/채널": "", "담당": "", "시작일": "2027-01-01", "마감일": "2027-12-31", "상태": "예정", "비고": "내년 목표", "출처": "노션: [일본] 웰시아 지피덤 상품설명회 (12/9)"}, {"브랜드": "지피덤", "분류": "마케팅", "세부 단계": "", "할 일": "틱톡 라이브 판매", "거래처/채널": "", "담당": "", "시작일": "2026-12-10", "마감일": "2026-12-10", "상태": "완료", "비고": "", "출처": "슬랙 #125_celltrion_biz_sync2"}, {"브랜드": "지피덤", "분류": "마케팅", "세부 단계": "", "할 일": "@cosme(아이스타일) 협업 후속", "거래처/채널": "아이스타일", "담당": "", "시작일": "", "마감일": "", "상태": "예정", "비고": "12/1 미팅", "출처": "슬랙 #125_celltrion_biz_sync2"}, {"브랜드": "지피덤", "분류": "인허가", "세부 단계": "", "할 일": "나이아신 크림 일본용 2% 버전 개발 검토", "거래처/채널": "", "담당": "", "시작일": "", "마감일": "", "상태": "예정", "비고": "의약부외품 신청도 검토", "출처": "노션: [일본] 웰시아 지피덤 상품설명회 (12/9)"}, {"브랜드": "지피덤", "분류": "인허가", "세부 단계": "", "할 일": "캡슐크림·나이아신 약국크림 일본용 이원화", "거래처/채널": "", "담당": "", "시작일": "", "마감일": "", "상태": "예정", "비고": "성분 문제", "출처": "슬랙 #125_celltrion_biz_sync2 (11/18)"}, {"브랜드": "한스킨", "분류": "라벨", "세부 단계": "", "할 일": "일본어 라벨", "거래처/채널": "", "담당": "", "시작일": "", "마감일": "", "상태": "예정", "비고": "", "출처": ""}, {"브랜드": "한스킨", "분류": "일본어 패키지", "세부 단계": "문안 검수", "할 일": "코스트코 단상자 문안 작성·번역·약기법 검수", "거래처/채널": "코스트코", "담당": "", "시작일": "2026-12-07", "마감일": "", "상태": "진행중", "비고": "국문 문안 → 일본어 번역 → 약기법 검수", "출처": "슬랙 #125_celltrion_biz_sync2 (12/7)"}, {"브랜드": "한스킨", "분류": "일본어 패키지", "세부 단계": "생산", "할 일": "일본어 패키지 생산", "거래처/채널": "코스트코", "담당": "", "시작일": "", "마감일": "", "상태": "예정", "비고": "", "출처": ""}, {"브랜드": "한스킨", "분류": "일본어 패키지", "세부 단계": "출고", "할 일": "히알루론 토너 선적", "거래처/채널": "코스트코", "담당": "", "시작일": "2027-03-01", "마감일": "2027-03-20", "상태": "예정", "비고": "사용기한 미표기, 코스트코 포장 기준 납품", "출처": "슬랙 #125_celltrion_biz_sync2 (12/2)"}, {"브랜드": "한스킨", "분류": "VM", "세부 단계": "", "할 일": "VM 기획·제작", "거래처/채널": "", "담당": "", "시작일": "", "마감일": "", "상태": "예정", "비고": "", "출처": ""}, {"브랜드": "한스킨", "분류": "런칭 패키지", "세부 단계": "", "할 일": "런칭 패키지 구성", "거래처/채널": "", "담당": "", "시작일": "", "마감일": "", "상태": "예정", "비고": "", "출처": ""}, {"브랜드": "한스킨", "분류": "GWP 전략", "세부 단계": "", "할 일": "GWP 기획", "거래처/채널": "", "담당": "", "시작일": "", "마감일": "", "상태": "예정", "비고": "", "출처": ""}, {"브랜드": "한스킨", "분류": "런칭 전략", "세부 단계": "", "할 일": "오프라인 첫 품목 결정 (PDRN 세럼 1순위)", "거래처/채널": "쿠지", "담당": "", "시작일": "", "마감일": "", "상태": "예정", "비고": "", "출처": "노션: [일본] 쿠지 한스킨/이너랩 오프라인 미팅 (12/9)"}, {"브랜드": "한스킨", "분류": "영업·유통", "세부 단계": "", "할 일": "코스트코 상품등록", "거래처/채널": "코스트코", "담당": "", "시작일": "2026-12-14", "마감일": "2026-12-31", "상태": "진행중", "비고": "", "출처": "슬랙 #125_celltrion_biz_sync2 (12/2)"}, {"브랜드": "한스킨", "분류": "영업·유통", "세부 단계": "", "할 일": "코스트코 발주 확정", "거래처/채널": "코스트코", "담당": "", "시작일": "2027-01-18", "마감일": "2027-01-31", "상태": "예정", "비고": "", "출처": "슬랙 #125_celltrion_biz_sync2 (12/2)"}, {"브랜드": "한스킨", "분류": "영업·유통", "세부 단계": "", "할 일": "일본 창고 입고", "거래처/채널": "코스트코", "담당": "", "시작일": "2027-03-21", "마감일": "2027-03-31", "상태": "예정", "비고": "", "출처": "슬랙 #125_celltrion_biz_sync2 (12/2)"}, {"브랜드": "한스킨", "분류": "영업·유통", "세부 단계": "", "할 일": "코스트코 창고 입고 (런칭)", "거래처/채널": "코스트코", "담당": "", "시작일": "2027-04-01", "마감일": "2027-04-10", "상태": "예정", "비고": "", "출처": "슬랙 #125_celltrion_biz_sync2 (12/2)"}, {"브랜드": "한스킨", "분류": "영업·유통", "세부 단계": "", "할 일": "일본 MSRP 확정 (FOB가 산정용)", "거래처/채널": "", "담당": "", "시작일": "", "마감일": "", "상태": "예정", "비고": "현재 한국 MSRP 기준 임시 산정", "출처": "슬랙 #125_celltrion_biz_sync2 (11/18)"}, {"브랜드": "이너랩", "분류": "라벨", "세부 단계": "", "할 일": "한국어 패키지 + 일본어 라벨 방식 검토", "거래처/채널": "카이호프로덕츠", "담당": "", "시작일": "", "마감일": "", "상태": "예정", "비고": "초기 진입 권장 방식", "출처": "노션: [일본] 카이호프로덕츠 이너랩 미팅 (12/8)"}, {"브랜드": "이너랩", "분류": "일본어 패키지", "세부 단계": "문안 검수", "할 일": "일본어 패키지 문안 검수", "거래처/채널": "", "담당": "", "시작일": "", "마감일": "", "상태": "예정", "비고": "", "출처": ""}, {"브랜드": "이너랩", "분류": "일본어 패키지", "세부 단계": "생산", "할 일": "파우치형·체험용 소용량 제작 검토", "거래처/채널": "", "담당": "", "시작일": "", "마감일": "", "상태": "예정", "비고": "일본 전용 패키지 MOQ 7만 개", "출처": "노션: [일본] 카이호프로덕츠 이너랩 미팅 (12/8)"}, {"브랜드": "이너랩", "분류": "일본어 패키지", "세부 단계": "출고", "할 일": "일본 출고", "거래처/채널": "", "담당": "", "시작일": "", "마감일": "", "상태": "예정", "비고": "", "출처": ""}, {"브랜드": "이너랩", "분류": "VM", "세부 단계": "", "할 일": "VM 기획·제작", "거래처/채널": "", "담당": "", "시작일": "", "마감일": "", "상태": "예정", "비고": "", "출처": ""}, {"브랜드": "이너랩", "분류": "런칭 패키지", "세부 단계": "", "할 일": "런칭 패키지 구성", "거래처/채널": "", "담당": "", "시작일": "", "마감일": "", "상태": "예정", "비고": "", "출처": ""}, {"브랜드": "이너랩", "분류": "GWP 전략", "세부 단계": "", "할 일": "GWP 기획", "거래처/채널": "", "담당": "", "시작일": "", "마감일": "", "상태": "예정", "비고": "", "출처": ""}, {"브랜드": "이너랩", "분류": "런칭 전략", "세부 단계": "", "할 일": "오프라인 런칭 시점 확정", "거래처/채널": "", "담당": "", "시작일": "", "마감일": "", "상태": "예정", "비고": "코지: 2027년 2분기 / 쿠지·카이호: 2027년 10월. 로프트·플라자 우선 권장", "출처": "노션: 코지×셀트리온스킨큐어 이너랩 미팅 (12/3)"}, {"브랜드": "이너랩", "분류": "영업·유통", "세부 단계": "", "할 일": "MSRP·MOQ 엑셀, 브랜드 소개서, 품목 리스트 전달", "거래처/채널": "카이호프로덕츠", "담당": "", "시작일": "2026-12-09", "마감일": "2026-12-25", "상태": "진행중", "비고": "", "출처": "노션: [일본] 카이호프로덕츠 이너랩 미팅 (12/8)"}, {"브랜드": "이너랩", "분류": "영업·유통", "세부 단계": "", "할 일": "위탁 vs 사입 내부 검토 후 답변", "거래처/채널": "쿠지", "담당": "", "시작일": "", "마감일": "", "상태": "예정", "비고": "", "출처": "노션: [일본] 쿠지 한스킨/이너랩 오프라인 미팅 (12/9)"}, {"브랜드": "이너랩", "분류": "영업·유통", "세부 단계": "", "할 일": "패밀리마트 가격 협의 (다이소 커피)", "거래처/채널": "쿠지 / 패밀리마트", "담당": "", "시작일": "", "마감일": "", "상태": "예정", "비고": "완전 사입 구조", "출처": "노션: [일본] 쿠지 한스킨/이너랩 오프라인 미팅 (12/9)"}, {"브랜드": "이너랩", "분류": "마케팅", "세부 단계": "", "할 일": "네달리 룸 패턴 선택 (1~6월)", "거래처/채널": "쿠지", "담당": "", "시작일": "", "마감일": "", "상태": "예정", "비고": "패턴 3: 1~6월 풀 플랜 950만엔", "출처": "노션: [일본] 쿠지 한스킨/이너랩 오프라인 미팅 (12/9)"}, {"브랜드": "이너랩", "분류": "인허가", "세부 단계": "", "할 일": "다이소 커피·젤리 일본 약기법 검토", "거래처/채널": "", "담당": "", "시작일": "", "마감일": "", "상태": "예정", "비고": "", "출처": "노션: [일본] 쿠지 한스킨/이너랩 오프라인 미팅 (12/9)"}, {"브랜드": "이너랩", "분류": "인허가", "세부 단계": "", "할 일": "일본 허가·성분 서류 확보", "거래처/채널": "카이호프로덕츠", "담당": "", "시작일": "2027-01-01", "마감일": "2027-06-30", "상태": "예정", "비고": "약 6개월 소요", "출처": "노션: [일본] 카이호프로덕츠 이너랩 미팅 (12/8)"}], "log": [{"at": "2026-12-11 14:48", "changes": [{"type": "시작", "brand": "", "task": "대시보드 기록 시작", "detail": "할 일 42건으로 시작"}]}]};
+const BRANDS = ["지피덤","한스킨","이너랩"];
+const BCOL = {"지피덤":"var(--gp)","한스킨":"var(--hs)","이너랩":"var(--il)"};
+const STATUS = ["완료","진행중","예정","지연","보류"];
+const SCOL = {"완료":"var(--done)","진행중":"var(--doing)","예정":"var(--plan)","지연":"var(--late)","보류":"var(--hold)"};
+const CATS = ["라벨","일본어 패키지","VM","런칭 패키지","GWP 전략","런칭 전략","영업·유통","마케팅","인허가"];
+const START = new Date(2026,11,1), MONTHS = 13, END = new Date(2027,11,31);
+let brand = "전체";
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const d = s => s ? new Date(s + "T00:00:00") : null;
+const today = (() => { const n = new Date(new Date().toLocaleString("en-US",{timeZone:"Asia/Seoul"})); n.setHours(0,0,0,0); return n; })();
+const fmt = s => { const x = d(s); return x ? `${x.getMonth()+1}월 ${x.getDate()}일` : "-"; };
+const tag = s => s ? `<span class="tag s-${esc(s)}">${esc(s)}</span>` : "";
+const bname = b => `<b class="b-${esc(b)}">${esc(b)}</b>`;
+const isLate = t => (t["마감일"] && d(t["마감일"]) < today && t["상태"] !== "완료") || t["상태"] === "지연";
+
+function tasks(){ return DATA.tasks.filter(t => brand === "전체" || t["브랜드"] === brand); }
+
+function chips(){
+  document.getElementById("chips").innerHTML = ["전체", ...BRANDS].map(b =>
+    `<button class="chip ${b===brand?"on":""}" data-b="${b}">${b}</button>`).join("");
+  document.querySelectorAll(".chip").forEach(el => el.onclick = () => { brand = el.dataset.b; render(); });
+}
+
+function kpis(T){
+  const n = s => T.filter(t => t["상태"] === s).length;
+  const done = n("완료"), late = T.filter(isLate).length;
+  const ms = new Date(today.getFullYear(), today.getMonth(), 1), me = new Date(today.getFullYear(), today.getMonth()+1, 0);
+  const month = T.filter(t => { const x = d(t["마감일"]); return x && x >= ms && x <= me; }).length;
+  const k = [["전체 할 일", T.length, brand==="전체"?"세 브랜드 합계":brand],
+             ["완료", done, T.length ? Math.round(done/T.length*100) + "% 완료" : "-"],
+             ["진행중", n("진행중"), "지금 진행 중인 일"],
+             ["마감 지남", late, "완료 안 된 지난 마감", late>0],
+             [`${today.getMonth()+1}월 마감`, month, "이번 달 마감 예정"]];
+  document.getElementById("kpis").innerHTML = k.map(([l,v,h,a]) =>
+    `<div class="card kpi ${a?"alert":""}"><div class="lab">${l}</div><div class="num">${v}</div><div class="hint">${esc(h)}</div></div>`).join("");
+}
+
+function brands(){
+  document.getElementById("legend").innerHTML = STATUS.map(s => `<span><i style="background:${SCOL[s]}"></i>${s}</span>`).join("");
+  document.getElementById("brands").innerHTML = BRANDS.filter(b => brand==="전체"||b===brand).map(b => {
+    const T = DATA.tasks.filter(t => t["브랜드"] === b), tot = T.length || 1;
+    const segs = STATUS.map(s => { const c = T.filter(t => t["상태"]===s).length;
+      return c ? `<span title="${s} ${c}건" style="width:${c/tot*100}%;background:${SCOL[s]}"></span>` : ""; }).join("");
+    const pct = Math.round(T.filter(t => t["상태"]==="완료").length / tot * 100);
+    return `<div class="brand-row"><b style="color:${BCOL[b]}">${b}</b><div class="stack">${segs}</div><div class="pct">${pct}%</div></div>`;
+  }).join("");
+}
+
+function lists(T){
+  const soonEnd = new Date(today); soonEnd.setDate(soonEnd.getDate()+30);
+  const soon = T.filter(t => { const x = d(t["마감일"]); return x && x >= today && x <= soonEnd && t["상태"] !== "완료"; })
+               .sort((a,b) => a["마감일"].localeCompare(b["마감일"]));
+  const late = T.filter(isLate).sort((a,b) => (a["마감일"]||"").localeCompare(b["마감일"]||""));
+  const row = t => `<tr><td>${fmt(t["마감일"])}</td><td>${bname(t["브랜드"])}</td><td>${esc(t["할 일"])}</td><td>${tag(t["상태"])}</td></tr>`;
+  document.getElementById("soon").innerHTML = soon.length ? soon.map(row).join("") : `<tr><td colspan="4" class="empty">30일 안에 마감되는 일이 없어요</td></tr>`;
+  document.getElementById("late").innerHTML = late.length ? late.map(row).join("") : `<tr><td colspan="4" class="empty">지금은 확인이 필요한 일이 없어요</td></tr>`;
+}
+
+function gantt(T){
+  const span = END - START, pos = x => Math.max(0, Math.min(100, (x - START) / span * 100));
+  const curIdx = (today.getFullYear() - 2026) * 12 + today.getMonth() - 11;
+  const months = Array.from({length:MONTHS}, (_,i) => { const m = (11 + i) % 12 + 1;
+    const lab = (i===0 ? "26년 " : m===1 ? "27년 " : "") + m + "월";
+    return `<div class="${i===curIdx?"cur":""}">${lab}</div>`; }).join("");
+  const todayLine = today >= START && today <= END ? `<div class="g-today" style="left:${pos(today)}%"></div>` : "";
+  let html = `<div class="g-row g-head"><div></div><div class="g-months">${months}</div></div>`;
+  for (const b of BRANDS) {
+    const rows = T.filter(t => t["브랜드"] === b);
+    if (!rows.length) continue;
+    rows.sort((x,y) => CATS.indexOf(x["분류"]) - CATS.indexOf(y["분류"]));
+    html += `<div class="g-group" style="color:${BCOL[b]}">${b}</div>`;
+    for (const t of rows) {
+      const s = d(t["시작일"]), e = d(t["마감일"]) || s;
+      let bar;
+      if (s) {
+        const e2 = new Date(e); e2.setDate(e2.getDate()+1);
+        const l = pos(s), w = Math.max(pos(e2) - l, .8);
+        bar = `<div class="g-bar" title="${esc(t["할 일"])} · ${fmt(t["시작일"])} ~ ${fmt(t["마감일"])} · ${esc(t["상태"])}" style="left:${l}%;width:${w}%;background:${SCOL[t["상태"]]||"var(--plan)"}"></div>`;
+      } else bar = `<span class="g-nodate">날짜 미정</span>`;
+      html += `<div class="g-row"><div class="g-label" title="${esc(t["할 일"])}"><small>${esc(t["분류"])}</small>${esc(t["할 일"])}</div><div class="g-track">${bar}${todayLine}</div></div>`;
+    }
+  }
+  document.getElementById("gantt").innerHTML = html;
+}
+
+function matrix(){
+  const B = BRANDS.filter(b => brand==="전체"||b===brand);
+  document.getElementById("mxh").innerHTML = `<tr><th>분류</th>${B.map(b => `<th class="b-${b}">${b}</th>`).join("")}</tr>`;
+  const cats = [...CATS, ...new Set(DATA.tasks.map(t => t["분류"]).filter(c => c && !CATS.includes(c)))];
+  document.getElementById("mx").innerHTML = cats.map(c => `<tr><td>${esc(c)}</td>${B.map(b => {
+    const T = DATA.tasks.filter(t => t["브랜드"]===b && t["분류"]===c), done = T.filter(t => t["상태"]==="완료").length;
+    if (!T.length) return `<td><span class="cell c-na">-</span></td>`;
+    const cls = done===T.length ? "c-all" : done>0 || T.some(t => t["상태"]==="진행중") ? "c-part" : "c-none";
+    return `<td><span class="cell ${cls}">${done} / ${T.length}</span></td>`; }).join("")}</tr>`).join("");
+}
+
+function log(){
+  const L = DATA.log || [];
+  document.getElementById("log").innerHTML = L.length ? L.slice(0,12).map(e =>
+    `<div class="log-item"><div class="at">${esc(e.at)} KST</div><ul style="margin:0;padding-left:18px">${e.changes.slice(0,8).map(c =>
+      `<li>${tag(c.type==="삭제"?"보류":c.type==="추가"?"예정":"진행중").replace(/>[^<]+</, ">"+esc(c.type)+"<")} ${c.brand?bname(c.brand)+" ":""}${esc(c.task)}${c.detail?` <span style="color:var(--sub)">· ${esc(c.detail)}</span>`:""}</li>`).join("")}${e.changes.length>8?`<li style="color:var(--muted)">외 ${e.changes.length-8}건</li>`:""}</ul></div>`).join("")
+    : `<div class="empty">아직 기록이 없어요</div>`;
+}
+
+function all(T){
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  const R = T.filter(t => !q || [t["할 일"],t["거래처/채널"],t["담당"],t["비고"],t["분류"]].join(" ").toLowerCase().includes(q));
+  document.getElementById("all").innerHTML = R.map(t => `<tr><td>${bname(t["브랜드"])}</td><td>${esc(t["분류"])}</td><td>${esc(t["할 일"])}</td><td>${esc(t["거래처/채널"])}</td><td>${esc(t["담당"])}</td><td>${fmt(t["시작일"])}</td><td>${fmt(t["마감일"])}</td><td>${tag(t["상태"])}</td><td style="color:var(--sub);font-size:12px">${esc(t["비고"])}</td></tr>`).join("");
+}
+
+function render(){
+  const T = tasks();
+  document.getElementById("meta").textContent = `마지막 변경 ${DATA.updated} KST · 오늘 ${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}-${String(today.getDate()).padStart(2,"0")}`;
+  chips(); kpis(T); brands(); lists(T); gantt(T); matrix(); log(); all(T);
+}
+document.getElementById("q").addEventListener("input", () => all(tasks()));
+render();
+</script>
+</body>
+</html>
