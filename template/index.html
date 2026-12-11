@@ -62,6 +62,20 @@
   .g-today{position:absolute;top:0;bottom:0;width:2px;background:#e35d5d;opacity:.6}
   .g-group{font-weight:700;font-size:13px;padding:14px 0 6px;border-bottom:2px solid var(--line)}
   .g-nodate{font-size:11px;color:var(--muted);position:absolute;left:6px;top:7px}
+  /* blocks */
+  .blk{border:1px solid var(--line);border-left:6px solid var(--bc);border-radius:10px;margin:14px 0;overflow:hidden;background:#fff}
+  .blk-h{background:var(--bc);color:#fff;font-weight:700;font-size:15px;padding:9px 14px;display:flex;justify-content:space-between;align-items:center}
+  .blk-h small{font-weight:500;font-size:12px;opacity:.9}
+  .sub-h{background:#f3f5f8;color:#3a4250;font-weight:700;font-size:12.5px;padding:6px 14px;border-top:1px solid var(--line);display:flex;justify-content:space-between}
+  .sub-h small{font-weight:500;color:var(--muted)}
+  .blk .g-row{grid-template-columns:294px 1fr}
+  .blk .g-label{padding-left:14px}
+  .g-head{padding-left:7px;padding-right:1px}
+  .g-head.g-row{grid-template-columns:294px 1fr}
+  tr.tb-h td{background:var(--bc);color:#fff;font-weight:700;font-size:14px;padding:9px 12px;border-bottom:0}
+  tr.tc-h td{background:#f3f5f8;color:#3a4250;font-weight:700;font-size:12.5px;padding:6px 12px 6px 18px}
+  tr.tt td:first-child{border-left:6px solid var(--bc);padding-left:14px}
+  tr.gap td{border:0;padding:6px}
   /* matrix */
   .mx td,.mx th{text-align:center}.mx td:first-child,.mx th:first-child{text-align:left;font-weight:600}
   .cell{display:inline-block;min-width:56px;border-radius:6px;padding:3px 8px;font-size:12px;font-weight:600}
@@ -117,7 +131,7 @@
 
   <section class="card" style="margin-top:16px">
     <h2>전체 할 일 <input class="search" id="q" placeholder="할 일, 거래처, 담당 검색"></h2>
-    <div style="overflow-x:auto"><table><thead><tr><th>브랜드</th><th>분류</th><th>할 일</th><th>거래처/채널</th><th>담당</th><th>시작일</th><th>마감일</th><th>상태</th><th>비고</th></tr></thead><tbody id="all"></tbody></table></div>
+    <div style="overflow-x:auto"><table><thead><tr><th>할 일</th><th>세부 단계</th><th>거래처/채널</th><th>담당</th><th>시작일</th><th>마감일</th><th>상태</th><th>비고</th></tr></thead><tbody id="all"></tbody></table></div>
   </section>
 
   <footer>입력은 구글 시트 '할 일 목록' 탭에서 합니다. 이 페이지는 1시간마다 자동으로 새로 만들어집니다.</footer>
@@ -126,7 +140,7 @@
 <script>
 const DATA = /*__DATA__*/null;
 const BRANDS = ["지피덤","한스킨","이너랩"];
-const BCOL = {"지피덤":"var(--gp)","한스킨":"var(--hs)","이너랩":"var(--il)"};
+const BCOL = {"지피덤":"#2e86ab","한스킨":"#e07a5f","이너랩":"#5b9e7a"};
 const STATUS = ["완료","진행중","예정","지연","보류"];
 const SCOL = {"완료":"var(--done)","진행중":"var(--doing)","예정":"var(--plan)","지연":"var(--late)","보류":"var(--hold)"};
 const CATS = ["라벨","일본어 패키지","VM","런칭 패키지","GWP 전략","런칭 전략","영업·유통","마케팅","인허가"];
@@ -184,6 +198,18 @@ function lists(T){
   document.getElementById("late").innerHTML = late.length ? late.map(row).join("") : `<tr><td colspan="4" class="empty">지금은 확인이 필요한 일이 없어요</td></tr>`;
 }
 
+function groups(T){
+  const out = [];
+  for (const b of BRANDS) {
+    const R = T.filter(t => t["브랜드"] === b);
+    if (!R.length) continue;
+    const cats = [...CATS, ...new Set(R.map(t => t["분류"]).filter(c => !CATS.includes(c)))];
+    out.push({b, n: R.length, cats: cats.map(c => ({c, rows: R.filter(t => t["분류"] === c)})).filter(g => g.rows.length)});
+  }
+  return out;
+}
+const cnt = R => { const dn = R.filter(t => t["상태"]==="완료").length; return `${dn} / ${R.length} 완료`; };
+
 function gantt(T){
   const span = END - START, pos = x => Math.max(0, Math.min(100, (x - START) / span * 100));
   const curIdx = (today.getFullYear() - 2026) * 12 + today.getMonth() - 11;
@@ -192,21 +218,26 @@ function gantt(T){
     return `<div class="${i===curIdx?"cur":""}">${lab}</div>`; }).join("");
   const todayLine = today >= START && today <= END ? `<div class="g-today" style="left:${pos(today)}%"></div>` : "";
   let html = `<div class="g-row g-head"><div></div><div class="g-months">${months}</div></div>`;
-  for (const b of BRANDS) {
-    const rows = T.filter(t => t["브랜드"] === b);
-    if (!rows.length) continue;
-    rows.sort((x,y) => CATS.indexOf(x["분류"]) - CATS.indexOf(y["분류"]));
-    html += `<div class="g-group" style="color:${BCOL[b]}">${b}</div>`;
-    for (const t of rows) {
-      const s = d(t["시작일"]), e = d(t["마감일"]) || s;
-      let bar;
-      if (s) {
-        const e2 = new Date(e); e2.setDate(e2.getDate()+1);
-        const l = pos(s), w = Math.max(pos(e2) - l, .8);
-        bar = `<div class="g-bar" title="${esc(t["할 일"])} · ${fmt(t["시작일"])} ~ ${fmt(t["마감일"])} · ${esc(t["상태"])}" style="left:${l}%;width:${w}%;background:${SCOL[t["상태"]]||"var(--plan)"}"></div>`;
-      } else bar = `<span class="g-nodate">날짜 미정</span>`;
-      html += `<div class="g-row"><div class="g-label" title="${esc(t["할 일"])}"><small>${esc(t["분류"])}</small>${esc(t["할 일"])}</div><div class="g-track">${bar}${todayLine}</div></div>`;
+  for (const G of groups(T)) {
+    const all = G.cats.flatMap(c => c.rows);
+    html += `<div class="blk" style="--bc:${BCOL[G.b]}"><div class="blk-h">${G.b}<small>${cnt(all)}</small></div>`;
+    for (const C of G.cats) {
+      html += `<div class="sub-h">${esc(C.c)}<small>${cnt(C.rows)}</small></div>`;
+      for (const t of C.rows) {
+        const s = d(t["시작일"]), e = d(t["마감일"]) || s;
+        let bar;
+        if (s) {
+          const e2 = new Date(e); e2.setDate(e2.getDate()+1);
+          const l = pos(s), w = Math.max(pos(e2) - l, .8);
+          bar = `<div class="g-bar" title="${esc(t["할 일"])} · ${fmt(t["시작일"])} ~ ${fmt(t["마감일"])} · ${esc(t["상태"])}" style="left:${l}%;width:${w}%;background:${SCOL[t["상태"]]||"var(--plan)"}"></div>`;
+        } else if (t["마감일"]) {
+          const x = pos(d(t["마감일"]));
+          bar = `<div class="g-bar" title="${esc(t["할 일"])} · 마감 ${fmt(t["마감일"])} · ${esc(t["상태"])}" style="left:calc(${x}% - 5px);width:10px;border-radius:2px;transform:rotate(45deg) scale(.8);background:${SCOL[t["상태"]]||"var(--plan)"}"></div>`;
+        } else bar = `<span class="g-nodate">날짜 미정</span>`;
+        html += `<div class="g-row"><div class="g-label" title="${esc(t["할 일"])}">${t["세부 단계"]?`<small>${esc(t["세부 단계"])}</small>`:""}${esc(t["할 일"])}</div><div class="g-track">${bar}${todayLine}</div></div>`;
+      }
     }
+    html += `</div>`;
   }
   document.getElementById("gantt").innerHTML = html;
 }
@@ -232,8 +263,17 @@ function log(){
 
 function all(T){
   const q = document.getElementById("q").value.trim().toLowerCase();
-  const R = T.filter(t => !q || [t["할 일"],t["거래처/채널"],t["담당"],t["비고"],t["분류"]].join(" ").toLowerCase().includes(q));
-  document.getElementById("all").innerHTML = R.map(t => `<tr><td>${bname(t["브랜드"])}</td><td>${esc(t["분류"])}</td><td>${esc(t["할 일"])}</td><td>${esc(t["거래처/채널"])}</td><td>${esc(t["담당"])}</td><td>${fmt(t["시작일"])}</td><td>${fmt(t["마감일"])}</td><td>${tag(t["상태"])}</td><td style="color:var(--sub);font-size:12px">${esc(t["비고"])}</td></tr>`).join("");
+  const R = T.filter(t => !q || [t["할 일"],t["거래처/채널"],t["담당"],t["비고"],t["분류"],t["세부 단계"]].join(" ").toLowerCase().includes(q));
+  let h = "";
+  groups(R).forEach((G, i) => {
+    const all = G.cats.flatMap(c => c.rows);
+    h += `${i?`<tr class="gap"><td colspan="8"></td></tr>`:""}<tr class="tb-h" style="--bc:${BCOL[G.b]}"><td colspan="8">${G.b} <span style="font-weight:500;font-size:12px;opacity:.9">· ${cnt(all)}</span></td></tr>`;
+    for (const C of G.cats) {
+      h += `<tr class="tc-h"><td colspan="8">${esc(C.c)} <span style="font-weight:500;color:var(--muted)">· ${cnt(C.rows)}</span></td></tr>`;
+      h += C.rows.map(t => `<tr class="tt" style="--bc:${BCOL[G.b]}55"><td>${esc(t["할 일"])}</td><td style="color:var(--sub);white-space:nowrap">${esc(t["세부 단계"])}</td><td style="white-space:nowrap">${esc(t["거래처/채널"])}</td><td>${esc(t["담당"])}</td><td style="white-space:nowrap">${fmt(t["시작일"])}</td><td style="white-space:nowrap">${fmt(t["마감일"])}</td><td>${tag(t["상태"])}</td><td style="color:var(--sub);font-size:12px">${esc(t["비고"])}</td></tr>`).join("");
+    }
+  });
+  document.getElementById("all").innerHTML = h || `<tr><td colspan="8" class="empty">찾는 할 일이 없어요</td></tr>`;
 }
 
 function render(){
