@@ -143,8 +143,11 @@ def main() -> None:
         text = Path(a.csv).read_text(encoding="utf-8-sig")
     else:
         url = os.environ.get("SHEET_CSV_URL", "").strip()
+        cfg = ROOT / "sheet_url.txt"
+        if not url and cfg.exists():
+            url = cfg.read_text(encoding="utf-8").strip()
         if not url:
-            raise SystemExit("SHEET_CSV_URL 이 비어 있어요. 저장소 Settings > Secrets and variables > Actions > Variables 에 넣어 주세요.")
+            raise SystemExit("시트 주소가 없어요. 저장소의 sheet_url.txt 에 '웹에 게시' CSV 주소를 넣어 주세요.")
         text = fetch(url)
     now = datetime.fromisoformat(a.now).replace(tzinfo=KST) if a.now else datetime.now(KST)
 

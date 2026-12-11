@@ -6,7 +6,7 @@ on:
   workflow_dispatch: {}     # Actions 탭에서 '지금 실행' 가능
   push:
     branches: [main]
-    paths: ["scripts/**", "template/**", ".github/workflows/**"]
+    paths: ["scripts/**", "template/**", ".github/workflows/**", "sheet_url.txt"]
 
 permissions:
   contents: write

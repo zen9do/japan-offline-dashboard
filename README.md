@@ -20,7 +20,7 @@
 | `docs/index.html` | 완성된 대시보드 |
 
 ## 설정
-- **Settings > Secrets and variables > Actions > Variables** 에 `SHEET_CSV_URL` (시트 '웹에 게시' CSV 주소)
+- 저장소의 `sheet_url.txt` 에 시트 '웹에 게시' CSV 주소 (또는 Actions 변수 `SHEET_CSV_URL`)
 - 웹 주소로 보려면 **Settings > Pages > Source: GitHub Actions**
 - 지금 바로 동기화: **Actions > 시트 동기화 > Run workflow**
 
